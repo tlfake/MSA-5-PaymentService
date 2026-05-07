@@ -1,0 +1,518 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="Definitions_PaymentSaga" targetNamespace="http://orchestrpay.example/bpmn">
+  <bpmn:process id="payment-process" name="payment-process" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_PaymentRequested" name="Payment requested">
+      <bpmn:outgoing>Flow_Start_Create</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Activity_CreatePayment" name="Create payment">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="create-payment" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Start_Create</bpmn:incoming>
+      <bpmn:outgoing>Flow_Create_CreatedGateway</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_PaymentCreated" name="Payment created?" default="Flow_PaymentCreated_No">
+      <bpmn:incoming>Flow_Create_CreatedGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_PaymentCreated_Yes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_PaymentCreated_No</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Activity_CancelPaymentBeforeDebit" name="Cancel payment">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="cancel-payment" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_PaymentCreated_No</bpmn:incoming>
+      <bpmn:incoming>Flow_DebitSucceeded_No</bpmn:incoming>
+      <bpmn:outgoing>Flow_CancelBeforeDebit_NotifyFailed</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_NotifyPaymentFailed" name="Notify payment failed">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="notify-payment-failed" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_CancelBeforeDebit_NotifyFailed</bpmn:incoming>
+      <bpmn:outgoing>Flow_NotifyFailed_End</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_PaymentFailed" name="Payment failed">
+      <bpmn:incoming>Flow_NotifyFailed_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Activity_DebitCustomerAccount" name="Debit customer account">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="debit-customer-account" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_PaymentCreated_Yes</bpmn:incoming>
+      <bpmn:outgoing>Flow_Debit_DebitGateway</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_DebitSucceeded" name="Debit succeeded?" default="Flow_DebitSucceeded_No">
+      <bpmn:incoming>Flow_Debit_DebitGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_DebitSucceeded_Yes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_DebitSucceeded_No</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Activity_RequestFraudCheck" name="Request fraud check">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="request-fraud-check" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_DebitSucceeded_Yes</bpmn:incoming>
+      <bpmn:outgoing>Flow_FraudCheck_FraudDecision</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="BoundaryEvent_FraudCheckTimeout" name="Fraud check timeout" attachedToRef="Activity_RequestFraudCheck">
+      <bpmn:outgoing>Flow_FraudCheckTimeout_Cutoff</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEventDefinition_FraudCheckTimeout">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">=duration(fraudCheckTimeout)</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="Gateway_FraudDecision" name="Fraud decision?">
+      <bpmn:incoming>Flow_FraudCheck_FraudDecision</bpmn:incoming>
+      <bpmn:outgoing>Flow_FraudDecision_Allow</bpmn:outgoing>
+      <bpmn:outgoing>Flow_FraudDecision_Deny</bpmn:outgoing>
+      <bpmn:outgoing>Flow_FraudDecision_Manual</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Activity_ApplyFraudAllow" name="Apply fraud decision: allow">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="apply-fraud-allow" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_FraudDecision_Allow</bpmn:incoming>
+      <bpmn:incoming>Flow_ManualDecision_Allow</bpmn:incoming>
+      <bpmn:outgoing>Flow_ApplyAllow_ToTransfer</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_ApplyFraudDeny" name="Apply fraud decision: deny">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="apply-fraud-deny" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_FraudDecision_Deny</bpmn:incoming>
+      <bpmn:incoming>Flow_ManualDecision_Deny</bpmn:incoming>
+      <bpmn:outgoing>Flow_ApplyDeny_BlockPayment</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_ApplyFraudCutoff" name="Apply fraud decision: allow by cut-off">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="apply-fraud-cutoff" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_FraudCheckTimeout_Cutoff</bpmn:incoming>
+      <bpmn:incoming>Flow_ManualTimer_Cutoff</bpmn:incoming>
+      <bpmn:outgoing>Flow_ApplyCutoff_ToTransfer</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Activity_ManualReview" name="Manual fraud review">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_FraudDecision_Manual</bpmn:incoming>
+      <bpmn:outgoing>Flow_ManualReview_Decision</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="BoundaryEvent_ManualReviewTimeout" name="20 min cut-off" attachedToRef="Activity_ManualReview">
+      <bpmn:outgoing>Flow_ManualTimer_Cutoff</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEventDefinition_ManualReviewTimeout">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">=duration(manualReviewTimeout)</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="Gateway_ManualDecision" name="Manual decision?" default="Flow_ManualDecision_Deny">
+      <bpmn:incoming>Flow_ManualReview_Decision</bpmn:incoming>
+      <bpmn:outgoing>Flow_ManualDecision_Allow</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ManualDecision_Deny</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Activity_BlockPayment" name="Block payment">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="block-payment" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ApplyDeny_BlockPayment</bpmn:incoming>
+      <bpmn:outgoing>Flow_BlockPayment_RefundDenied</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_RefundDenied" name="Refund customer">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="refund-customer" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_BlockPayment_RefundDenied</bpmn:incoming>
+      <bpmn:outgoing>Flow_RefundDenied_NotifyFork</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:parallelGateway id="Gateway_NotifyBlockedFork" name="Notify in parallel">
+      <bpmn:incoming>Flow_RefundDenied_NotifyFork</bpmn:incoming>
+      <bpmn:outgoing>Flow_NotifyFork_CustomerBlocked</bpmn:outgoing>
+      <bpmn:outgoing>Flow_NotifyFork_Security</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:serviceTask id="Activity_NotifyCustomerBlocked" name="Notify customer: blocked and refunded">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="notify-customer-blocked" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_NotifyFork_CustomerBlocked</bpmn:incoming>
+      <bpmn:outgoing>Flow_CustomerBlocked_NotifyJoin</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_NotifySecurity" name="Notify security">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="notify-security" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_NotifyFork_Security</bpmn:incoming>
+      <bpmn:outgoing>Flow_Security_NotifyJoin</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:parallelGateway id="Gateway_NotifyBlockedJoin">
+      <bpmn:incoming>Flow_CustomerBlocked_NotifyJoin</bpmn:incoming>
+      <bpmn:incoming>Flow_Security_NotifyJoin</bpmn:incoming>
+      <bpmn:outgoing>Flow_NotifyJoin_BlockedEnd</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:endEvent id="EndEvent_Blocked" name="Blocked and refunded">
+      <bpmn:incoming>Flow_NotifyJoin_BlockedEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Activity_TransferToCounterparty" name="Transfer to counterparty">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="transfer-to-counterparty" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ApplyAllow_ToTransfer</bpmn:incoming>
+      <bpmn:incoming>Flow_ApplyCutoff_ToTransfer</bpmn:incoming>
+      <bpmn:outgoing>Flow_Transfer_TransferGateway</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_TransferSucceeded" name="Transfer succeeded?" default="Flow_TransferSucceeded_No">
+      <bpmn:incoming>Flow_Transfer_TransferGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_TransferSucceeded_Yes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_TransferSucceeded_No</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Activity_CompletePayment" name="Complete payment">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="complete-payment" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_TransferSucceeded_Yes</bpmn:incoming>
+      <bpmn:outgoing>Flow_Complete_NotifySuccess</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_NotifyCustomerSuccess" name="Notify customer: success">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="notify-customer-success" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Complete_NotifySuccess</bpmn:incoming>
+      <bpmn:outgoing>Flow_NotifySuccess_End</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_Success" name="Payment completed">
+      <bpmn:incoming>Flow_NotifySuccess_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Activity_RefundTransferFailure" name="Refund customer">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="refund-customer" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_TransferSucceeded_No</bpmn:incoming>
+      <bpmn:outgoing>Flow_RefundTransferFailure_NotifyRefund</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_NotifyCustomerRefund" name="Notify customer: refund">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="notify-customer-refund" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_RefundTransferFailure_NotifyRefund</bpmn:incoming>
+      <bpmn:outgoing>Flow_NotifyRefund_End</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_Refunded" name="Refunded">
+      <bpmn:incoming>Flow_NotifyRefund_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Start_Create" sourceRef="StartEvent_PaymentRequested" targetRef="Activity_CreatePayment" />
+    <bpmn:sequenceFlow id="Flow_Create_CreatedGateway" sourceRef="Activity_CreatePayment" targetRef="Gateway_PaymentCreated" />
+    <bpmn:sequenceFlow id="Flow_PaymentCreated_Yes" name="yes" sourceRef="Gateway_PaymentCreated" targetRef="Activity_DebitCustomerAccount">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=paymentCreated = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_PaymentCreated_No" name="no" sourceRef="Gateway_PaymentCreated" targetRef="Activity_CancelPaymentBeforeDebit" />
+    <bpmn:sequenceFlow id="Flow_CancelBeforeDebit_NotifyFailed" sourceRef="Activity_CancelPaymentBeforeDebit" targetRef="Activity_NotifyPaymentFailed" />
+    <bpmn:sequenceFlow id="Flow_NotifyFailed_End" sourceRef="Activity_NotifyPaymentFailed" targetRef="EndEvent_PaymentFailed" />
+    <bpmn:sequenceFlow id="Flow_Debit_DebitGateway" sourceRef="Activity_DebitCustomerAccount" targetRef="Gateway_DebitSucceeded" />
+    <bpmn:sequenceFlow id="Flow_DebitSucceeded_Yes" name="yes" sourceRef="Gateway_DebitSucceeded" targetRef="Activity_RequestFraudCheck">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=debitSucceeded = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_DebitSucceeded_No" name="no" sourceRef="Gateway_DebitSucceeded" targetRef="Activity_CancelPaymentBeforeDebit" />
+    <bpmn:sequenceFlow id="Flow_FraudCheck_FraudDecision" sourceRef="Activity_RequestFraudCheck" targetRef="Gateway_FraudDecision" />
+    <bpmn:sequenceFlow id="Flow_FraudDecision_Allow" name="allow" sourceRef="Gateway_FraudDecision" targetRef="Activity_ApplyFraudAllow">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=fraudDecision = "ALLOW"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_FraudDecision_Deny" name="deny" sourceRef="Gateway_FraudDecision" targetRef="Activity_ApplyFraudDeny">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=fraudDecision = "DENY"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_FraudDecision_Manual" name="manual review" sourceRef="Gateway_FraudDecision" targetRef="Activity_ManualReview">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=fraudDecision = "MANUAL_REVIEW"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_FraudCheckTimeout_Cutoff" name="fraud timeout cut-off" sourceRef="BoundaryEvent_FraudCheckTimeout" targetRef="Activity_ApplyFraudCutoff" />
+    <bpmn:sequenceFlow id="Flow_ManualReview_Decision" sourceRef="Activity_ManualReview" targetRef="Gateway_ManualDecision" />
+    <bpmn:sequenceFlow id="Flow_ManualTimer_Cutoff" name="20 min cut-off" sourceRef="BoundaryEvent_ManualReviewTimeout" targetRef="Activity_ApplyFraudCutoff" />
+    <bpmn:sequenceFlow id="Flow_ManualDecision_Allow" name="allow" sourceRef="Gateway_ManualDecision" targetRef="Activity_ApplyFraudAllow">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=manualReviewDecision = "ALLOW"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_ManualDecision_Deny" name="deny" sourceRef="Gateway_ManualDecision" targetRef="Activity_ApplyFraudDeny" />
+    <bpmn:sequenceFlow id="Flow_ApplyAllow_ToTransfer" sourceRef="Activity_ApplyFraudAllow" targetRef="Activity_TransferToCounterparty" />
+    <bpmn:sequenceFlow id="Flow_ApplyCutoff_ToTransfer" sourceRef="Activity_ApplyFraudCutoff" targetRef="Activity_TransferToCounterparty" />
+    <bpmn:sequenceFlow id="Flow_ApplyDeny_BlockPayment" sourceRef="Activity_ApplyFraudDeny" targetRef="Activity_BlockPayment" />
+    <bpmn:sequenceFlow id="Flow_BlockPayment_RefundDenied" sourceRef="Activity_BlockPayment" targetRef="Activity_RefundDenied" />
+    <bpmn:sequenceFlow id="Flow_RefundDenied_NotifyFork" sourceRef="Activity_RefundDenied" targetRef="Gateway_NotifyBlockedFork" />
+    <bpmn:sequenceFlow id="Flow_NotifyFork_CustomerBlocked" sourceRef="Gateway_NotifyBlockedFork" targetRef="Activity_NotifyCustomerBlocked" />
+    <bpmn:sequenceFlow id="Flow_NotifyFork_Security" sourceRef="Gateway_NotifyBlockedFork" targetRef="Activity_NotifySecurity" />
+    <bpmn:sequenceFlow id="Flow_CustomerBlocked_NotifyJoin" sourceRef="Activity_NotifyCustomerBlocked" targetRef="Gateway_NotifyBlockedJoin" />
+    <bpmn:sequenceFlow id="Flow_Security_NotifyJoin" sourceRef="Activity_NotifySecurity" targetRef="Gateway_NotifyBlockedJoin" />
+    <bpmn:sequenceFlow id="Flow_NotifyJoin_BlockedEnd" sourceRef="Gateway_NotifyBlockedJoin" targetRef="EndEvent_Blocked" />
+    <bpmn:sequenceFlow id="Flow_Transfer_TransferGateway" sourceRef="Activity_TransferToCounterparty" targetRef="Gateway_TransferSucceeded" />
+    <bpmn:sequenceFlow id="Flow_TransferSucceeded_Yes" name="yes" sourceRef="Gateway_TransferSucceeded" targetRef="Activity_CompletePayment">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=transferSucceeded = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_TransferSucceeded_No" name="no" sourceRef="Gateway_TransferSucceeded" targetRef="Activity_RefundTransferFailure" />
+    <bpmn:sequenceFlow id="Flow_Complete_NotifySuccess" sourceRef="Activity_CompletePayment" targetRef="Activity_NotifyCustomerSuccess" />
+    <bpmn:sequenceFlow id="Flow_NotifySuccess_End" sourceRef="Activity_NotifyCustomerSuccess" targetRef="EndEvent_Success" />
+    <bpmn:sequenceFlow id="Flow_RefundTransferFailure_NotifyRefund" sourceRef="Activity_RefundTransferFailure" targetRef="Activity_NotifyCustomerRefund" />
+    <bpmn:sequenceFlow id="Flow_NotifyRefund_End" sourceRef="Activity_NotifyCustomerRefund" targetRef="EndEvent_Refunded" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_payment-process">
+    <bpmndi:BPMNPlane id="BPMNPlane_payment-process" bpmnElement="payment-process">
+      <bpmndi:BPMNShape id="StartEvent_PaymentRequested_di" bpmnElement="StartEvent_PaymentRequested">
+        <dc:Bounds x="57" y="52" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_CreatePayment_di" bpmnElement="Activity_CreatePayment">
+        <dc:Bounds x="175" y="30" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_PaymentCreated_di" bpmnElement="Gateway_PaymentCreated" isMarkerVisible="true">
+        <dc:Bounds x="350" y="45" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_DebitCustomerAccount_di" bpmnElement="Activity_DebitCustomerAccount">
+        <dc:Bounds x="475" y="30" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_DebitSucceeded_di" bpmnElement="Gateway_DebitSucceeded" isMarkerVisible="true">
+        <dc:Bounds x="650" y="45" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_RequestFraudCheck_di" bpmnElement="Activity_RequestFraudCheck">
+        <dc:Bounds x="775" y="30" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BoundaryEvent_FraudCheckTimeout_di" bpmnElement="BoundaryEvent_FraudCheckTimeout">
+        <dc:Bounds x="807" y="92" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_FraudDecision_di" bpmnElement="Gateway_FraudDecision" isMarkerVisible="true">
+        <dc:Bounds x="950" y="45" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_ManualReview_di" bpmnElement="Activity_ManualReview">
+        <dc:Bounds x="1075" y="30" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BoundaryEvent_ManualReviewTimeout_di" bpmnElement="BoundaryEvent_ManualReviewTimeout">
+        <dc:Bounds x="1107" y="92" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_ManualDecision_di" bpmnElement="Gateway_ManualDecision" isMarkerVisible="true">
+        <dc:Bounds x="1250" y="45" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_ApplyFraudAllow_di" bpmnElement="Activity_ApplyFraudAllow">
+        <dc:Bounds x="1375" y="30" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_TransferToCounterparty_di" bpmnElement="Activity_TransferToCounterparty">
+        <dc:Bounds x="1525" y="30" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_TransferSucceeded_di" bpmnElement="Gateway_TransferSucceeded" isMarkerVisible="true">
+        <dc:Bounds x="1700" y="45" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_CompletePayment_di" bpmnElement="Activity_CompletePayment">
+        <dc:Bounds x="1825" y="30" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_NotifyCustomerSuccess_di" bpmnElement="Activity_NotifyCustomerSuccess">
+        <dc:Bounds x="1975" y="30" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Success_di" bpmnElement="EndEvent_Success">
+        <dc:Bounds x="2157" y="52" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_CancelPaymentBeforeDebit_di" bpmnElement="Activity_CancelPaymentBeforeDebit">
+        <dc:Bounds x="775" y="170" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_NotifyPaymentFailed_di" bpmnElement="Activity_NotifyPaymentFailed">
+        <dc:Bounds x="925" y="170" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_PaymentFailed_di" bpmnElement="EndEvent_PaymentFailed">
+        <dc:Bounds x="1107" y="192" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_ApplyFraudCutoff_di" bpmnElement="Activity_ApplyFraudCutoff">
+        <dc:Bounds x="1525" y="170" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_ApplyFraudDeny_di" bpmnElement="Activity_ApplyFraudDeny">
+        <dc:Bounds x="1675" y="170" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_BlockPayment_di" bpmnElement="Activity_BlockPayment">
+        <dc:Bounds x="1825" y="170" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_RefundDenied_di" bpmnElement="Activity_RefundDenied">
+        <dc:Bounds x="1975" y="170" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_RefundTransferFailure_di" bpmnElement="Activity_RefundTransferFailure">
+        <dc:Bounds x="2575" y="170" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_NotifyCustomerRefund_di" bpmnElement="Activity_NotifyCustomerRefund">
+        <dc:Bounds x="2725" y="170" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Refunded_di" bpmnElement="EndEvent_Refunded">
+        <dc:Bounds x="2907" y="192" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_NotifyBlockedFork_di" bpmnElement="Gateway_NotifyBlockedFork">
+        <dc:Bounds x="3050" y="185" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_NotifyCustomerBlocked_di" bpmnElement="Activity_NotifyCustomerBlocked">
+        <dc:Bounds x="3175" y="170" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_NotifyBlockedJoin_di" bpmnElement="Gateway_NotifyBlockedJoin">
+        <dc:Bounds x="3350" y="185" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Blocked_di" bpmnElement="EndEvent_Blocked">
+        <dc:Bounds x="3507" y="192" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_NotifySecurity_di" bpmnElement="Activity_NotifySecurity">
+        <dc:Bounds x="2875" y="310" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Start_Create_di" bpmnElement="Flow_Start_Create">
+        <di:waypoint x="93" y="70" />
+        <di:waypoint x="175" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Create_CreatedGateway_di" bpmnElement="Flow_Create_CreatedGateway">
+        <di:waypoint x="275" y="70" />
+        <di:waypoint x="350" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_PaymentCreated_Yes_di" bpmnElement="Flow_PaymentCreated_Yes">
+        <di:waypoint x="400" y="70" />
+        <di:waypoint x="475" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_PaymentCreated_No_di" bpmnElement="Flow_PaymentCreated_No">
+        <di:waypoint x="375" y="95" />
+        <di:waypoint x="375" y="210" />
+        <di:waypoint x="775" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Debit_DebitGateway_di" bpmnElement="Flow_Debit_DebitGateway">
+        <di:waypoint x="575" y="70" />
+        <di:waypoint x="650" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_DebitSucceeded_Yes_di" bpmnElement="Flow_DebitSucceeded_Yes">
+        <di:waypoint x="700" y="70" />
+        <di:waypoint x="775" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_DebitSucceeded_No_di" bpmnElement="Flow_DebitSucceeded_No">
+        <di:waypoint x="675" y="95" />
+        <di:waypoint x="675" y="210" />
+        <di:waypoint x="775" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_FraudCheck_FraudDecision_di" bpmnElement="Flow_FraudCheck_FraudDecision">
+        <di:waypoint x="875" y="70" />
+        <di:waypoint x="950" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_FraudDecision_Allow_di" bpmnElement="Flow_FraudDecision_Allow">
+        <di:waypoint x="975" y="95" />
+        <di:waypoint x="975" y="140" />
+        <di:waypoint x="1425" y="140" />
+        <di:waypoint x="1425" y="110" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_FraudDecision_Deny_di" bpmnElement="Flow_FraudDecision_Deny">
+        <di:waypoint x="1000" y="70" />
+        <di:waypoint x="1050" y="70" />
+        <di:waypoint x="1050" y="140" />
+        <di:waypoint x="1650" y="140" />
+        <di:waypoint x="1650" y="210" />
+        <di:waypoint x="1675" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_FraudDecision_Manual_di" bpmnElement="Flow_FraudDecision_Manual">
+        <di:waypoint x="1000" y="70" />
+        <di:waypoint x="1075" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_FraudCheckTimeout_Cutoff_di" bpmnElement="Flow_FraudCheckTimeout_Cutoff">
+        <di:waypoint x="825" y="128" />
+        <di:waypoint x="825" y="140" />
+        <di:waypoint x="1500" y="140" />
+        <di:waypoint x="1500" y="210" />
+        <di:waypoint x="1525" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ManualReview_Decision_di" bpmnElement="Flow_ManualReview_Decision">
+        <di:waypoint x="1175" y="70" />
+        <di:waypoint x="1250" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ManualTimer_Cutoff_di" bpmnElement="Flow_ManualTimer_Cutoff">
+        <di:waypoint x="1125" y="128" />
+        <di:waypoint x="1125" y="140" />
+        <di:waypoint x="1200" y="140" />
+        <di:waypoint x="1200" y="110" />
+        <di:waypoint x="1200" y="140" />
+        <di:waypoint x="1500" y="140" />
+        <di:waypoint x="1500" y="210" />
+        <di:waypoint x="1525" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ManualDecision_Allow_di" bpmnElement="Flow_ManualDecision_Allow">
+        <di:waypoint x="1300" y="70" />
+        <di:waypoint x="1375" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ManualDecision_Deny_di" bpmnElement="Flow_ManualDecision_Deny">
+        <di:waypoint x="1300" y="70" />
+        <di:waypoint x="1350" y="70" />
+        <di:waypoint x="1350" y="140" />
+        <di:waypoint x="1650" y="140" />
+        <di:waypoint x="1650" y="210" />
+        <di:waypoint x="1675" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ApplyAllow_ToTransfer_di" bpmnElement="Flow_ApplyAllow_ToTransfer">
+        <di:waypoint x="1475" y="70" />
+        <di:waypoint x="1525" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Transfer_TransferGateway_di" bpmnElement="Flow_Transfer_TransferGateway">
+        <di:waypoint x="1625" y="70" />
+        <di:waypoint x="1700" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_TransferSucceeded_Yes_di" bpmnElement="Flow_TransferSucceeded_Yes">
+        <di:waypoint x="1750" y="70" />
+        <di:waypoint x="1825" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_TransferSucceeded_No_di" bpmnElement="Flow_TransferSucceeded_No">
+        <di:waypoint x="1750" y="70" />
+        <di:waypoint x="1800" y="70" />
+        <di:waypoint x="1800" y="140" />
+        <di:waypoint x="2550" y="140" />
+        <di:waypoint x="2550" y="210" />
+        <di:waypoint x="2575" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Complete_NotifySuccess_di" bpmnElement="Flow_Complete_NotifySuccess">
+        <di:waypoint x="1925" y="70" />
+        <di:waypoint x="1975" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_NotifySuccess_End_di" bpmnElement="Flow_NotifySuccess_End">
+        <di:waypoint x="2075" y="70" />
+        <di:waypoint x="2157" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CancelBeforeDebit_NotifyFailed_di" bpmnElement="Flow_CancelBeforeDebit_NotifyFailed">
+        <di:waypoint x="875" y="210" />
+        <di:waypoint x="925" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_NotifyFailed_End_di" bpmnElement="Flow_NotifyFailed_End">
+        <di:waypoint x="1025" y="210" />
+        <di:waypoint x="1107" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ApplyCutoff_ToTransfer_di" bpmnElement="Flow_ApplyCutoff_ToTransfer">
+        <di:waypoint x="1575" y="170" />
+        <di:waypoint x="1575" y="110" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ApplyDeny_BlockPayment_di" bpmnElement="Flow_ApplyDeny_BlockPayment">
+        <di:waypoint x="1775" y="210" />
+        <di:waypoint x="1825" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_BlockPayment_RefundDenied_di" bpmnElement="Flow_BlockPayment_RefundDenied">
+        <di:waypoint x="1925" y="210" />
+        <di:waypoint x="1975" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RefundDenied_NotifyFork_di" bpmnElement="Flow_RefundDenied_NotifyFork">
+        <di:waypoint x="2025" y="250" />
+        <di:waypoint x="2025" y="280" />
+        <di:waypoint x="3075" y="280" />
+        <di:waypoint x="3075" y="235" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RefundTransferFailure_NotifyRefund_di" bpmnElement="Flow_RefundTransferFailure_NotifyRefund">
+        <di:waypoint x="2675" y="210" />
+        <di:waypoint x="2725" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_NotifyRefund_End_di" bpmnElement="Flow_NotifyRefund_End">
+        <di:waypoint x="2825" y="210" />
+        <di:waypoint x="2907" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_NotifyFork_CustomerBlocked_di" bpmnElement="Flow_NotifyFork_CustomerBlocked">
+        <di:waypoint x="3100" y="210" />
+        <di:waypoint x="3175" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_NotifyFork_Security_di" bpmnElement="Flow_NotifyFork_Security">
+        <di:waypoint x="3075" y="185" />
+        <di:waypoint x="3075" y="140" />
+        <di:waypoint x="2925" y="140" />
+        <di:waypoint x="2925" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CustomerBlocked_NotifyJoin_di" bpmnElement="Flow_CustomerBlocked_NotifyJoin">
+        <di:waypoint x="3275" y="210" />
+        <di:waypoint x="3350" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_NotifyJoin_BlockedEnd_di" bpmnElement="Flow_NotifyJoin_BlockedEnd">
+        <di:waypoint x="3400" y="210" />
+        <di:waypoint x="3507" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Security_NotifyJoin_di" bpmnElement="Flow_Security_NotifyJoin">
+        <di:waypoint x="2975" y="350" />
+        <di:waypoint x="3375" y="350" />
+        <di:waypoint x="3375" y="235" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

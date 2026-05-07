@@ -1,0 +1,13 @@
+{
+  "name": "payment-orchestrator",
+  "version": "1.0.0",
+  "description": "Minimal Camunda 8 worker service for OrchestrPay payment Saga",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "express": "4.19.2",
+    "zeebe-node": "8.3.2"
+  }
+}
