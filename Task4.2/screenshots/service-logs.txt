@@ -1,0 +1,129 @@
+msa5-payment-orchestrator  | 
+msa5-payment-orchestrator  | > payment-orchestrator@1.0.0 start
+msa5-payment-orchestrator  | > node src/index.js
+msa5-payment-orchestrator  | 
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.641Z Payment Orchestrator service is listening {"port":3000,"zeebeAddress":"zeebe:26500"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Waiting for Zeebe connection
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Worker connection lost: create-payment
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Worker connection lost: cancel-payment
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Worker connection lost: debit-customer-account
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Worker connection lost: request-fraud-check
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Worker connection lost: apply-fraud-allow
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Worker connection lost: apply-fraud-deny
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Worker connection lost: apply-fraud-cutoff
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Worker connection lost: block-payment
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Worker connection lost: refund-customer
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Worker connection lost: transfer-to-counterparty
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Worker connection lost: complete-payment
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Worker connection lost: notify-payment-failed
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Worker connection lost: notify-customer-blocked
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Worker connection lost: notify-security
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Worker connection lost: notify-customer-success
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.649Z Worker connection lost: notify-customer-refund
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.659Z Worker is ready: cancel-payment
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.660Z Worker is ready: notify-security
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.661Z Worker is ready: notify-payment-failed
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.661Z Worker is ready: apply-fraud-cutoff
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.662Z Worker is ready: notify-customer-success
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.662Z Worker is ready: notify-customer-refund
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.663Z Worker is ready: apply-fraud-allow
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.663Z Worker is ready: apply-fraud-deny
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.664Z Worker is ready: notify-customer-blocked
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.664Z Worker is ready: complete-payment
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.665Z Worker is ready: create-payment
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.665Z Worker is ready: transfer-to-counterparty
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.666Z Worker is ready: block-payment
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.666Z Worker is ready: refund-customer
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.667Z Worker is ready: request-fraud-check
+msa5-payment-orchestrator  | 2026-05-08T15:37:51.668Z Worker is ready: debit-customer-account
+msa5-payment-orchestrator  | 2026-05-08T15:37:56.656Z Connected to Zeebe
+msa5-payment-orchestrator  | 2026-05-08T15:37:56.656Z Started process instance {"scenario":"allow","paymentId":"payment-allow-mox2x602","processInstanceKey":"2251799813690015"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:56.658Z Started job {"taskType":"create-payment","jobKey":"2251799813690027","paymentId":"payment-allow-mox2x602","scenario":"allow"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:56.658Z Completed job {"taskType":"create-payment","jobKey":"2251799813690027","paymentId":"payment-allow-mox2x602","scenario":"allow","variables":{"paymentCreated":true,"paymentStatus":"CREATED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:56.669Z Started job {"taskType":"debit-customer-account","jobKey":"2251799813690036","paymentId":"payment-allow-mox2x602","scenario":"allow"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:56.669Z Completed job {"taskType":"debit-customer-account","jobKey":"2251799813690036","paymentId":"payment-allow-mox2x602","scenario":"allow","variables":{"debitSucceeded":true,"paymentStatus":"DEBITED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:56.678Z Started job {"taskType":"request-fraud-check","jobKey":"2251799813690045","paymentId":"payment-allow-mox2x602","scenario":"allow"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:56.678Z Completed job {"taskType":"request-fraud-check","jobKey":"2251799813690045","paymentId":"payment-allow-mox2x602","scenario":"allow","variables":{"fraudDecision":"ALLOW","paymentStatus":"FRAUD_CHECKED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:56.689Z Started job {"taskType":"apply-fraud-allow","jobKey":"2251799813690053","paymentId":"payment-allow-mox2x602","scenario":"allow"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:56.689Z Completed job {"taskType":"apply-fraud-allow","jobKey":"2251799813690053","paymentId":"payment-allow-mox2x602","scenario":"allow","variables":{"finalFraudDecision":"ALLOW","paymentStatus":"APPROVED_BY_FRAUD"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:56.700Z Started job {"taskType":"transfer-to-counterparty","jobKey":"2251799813690059","paymentId":"payment-allow-mox2x602","scenario":"allow"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:56.700Z Completed job {"taskType":"transfer-to-counterparty","jobKey":"2251799813690059","paymentId":"payment-allow-mox2x602","scenario":"allow","variables":{"transferSucceeded":true,"paymentStatus":"TRANSFERRED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:56.710Z Started job {"taskType":"complete-payment","jobKey":"2251799813690067","paymentId":"payment-allow-mox2x602","scenario":"allow"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:56.710Z Completed job {"taskType":"complete-payment","jobKey":"2251799813690067","paymentId":"payment-allow-mox2x602","scenario":"allow","variables":{"paymentStatus":"COMPLETED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:56.722Z Started job {"taskType":"notify-customer-success","jobKey":"2251799813690072","paymentId":"payment-allow-mox2x602","scenario":"allow"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:56.722Z Completed job {"taskType":"notify-customer-success","jobKey":"2251799813690072","paymentId":"payment-allow-mox2x602","scenario":"allow","variables":{"lastNotification":"success"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.665Z Started process instance {"scenario":"deny","paymentId":"payment-deny-mox2x6s9","processInstanceKey":"2251799813690085"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.666Z Started job {"taskType":"create-payment","jobKey":"2251799813690097","paymentId":"payment-deny-mox2x6s9","scenario":"deny"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.666Z Completed job {"taskType":"create-payment","jobKey":"2251799813690097","paymentId":"payment-deny-mox2x6s9","scenario":"deny","variables":{"paymentCreated":true,"paymentStatus":"CREATED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.674Z Started job {"taskType":"debit-customer-account","jobKey":"2251799813690106","paymentId":"payment-deny-mox2x6s9","scenario":"deny"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.674Z Completed job {"taskType":"debit-customer-account","jobKey":"2251799813690106","paymentId":"payment-deny-mox2x6s9","scenario":"deny","variables":{"debitSucceeded":true,"paymentStatus":"DEBITED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.682Z Started job {"taskType":"request-fraud-check","jobKey":"2251799813690115","paymentId":"payment-deny-mox2x6s9","scenario":"deny"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.682Z Completed job {"taskType":"request-fraud-check","jobKey":"2251799813690115","paymentId":"payment-deny-mox2x6s9","scenario":"deny","variables":{"fraudDecision":"DENY","paymentStatus":"FRAUD_CHECKED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.691Z Started job {"taskType":"apply-fraud-deny","jobKey":"2251799813690123","paymentId":"payment-deny-mox2x6s9","scenario":"deny"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.692Z Completed job {"taskType":"apply-fraud-deny","jobKey":"2251799813690123","paymentId":"payment-deny-mox2x6s9","scenario":"deny","variables":{"finalFraudDecision":"DENY","paymentStatus":"DENIED_BY_FRAUD"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.699Z Started job {"taskType":"block-payment","jobKey":"2251799813690129","paymentId":"payment-deny-mox2x6s9","scenario":"deny"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.699Z Completed job {"taskType":"block-payment","jobKey":"2251799813690129","paymentId":"payment-deny-mox2x6s9","scenario":"deny","variables":{"paymentBlocked":true,"paymentStatus":"BLOCKED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.706Z Started job {"taskType":"refund-customer","jobKey":"2251799813690135","paymentId":"payment-deny-mox2x6s9","scenario":"deny"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.706Z Completed job {"taskType":"refund-customer","jobKey":"2251799813690135","paymentId":"payment-deny-mox2x6s9","scenario":"deny","variables":{"refunded":true,"paymentStatus":"REFUNDED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.714Z Started job {"taskType":"notify-security","jobKey":"2251799813690145","paymentId":"payment-deny-mox2x6s9","scenario":"deny"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.714Z Completed job {"taskType":"notify-security","jobKey":"2251799813690145","paymentId":"payment-deny-mox2x6s9","scenario":"deny","variables":{"securityNotified":true}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.715Z Started job {"taskType":"notify-customer-blocked","jobKey":"2251799813690146","paymentId":"payment-deny-mox2x6s9","scenario":"deny"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:57.715Z Completed job {"taskType":"notify-customer-blocked","jobKey":"2251799813690146","paymentId":"payment-deny-mox2x6s9","scenario":"deny","variables":{"lastNotification":"blocked_and_refunded"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:58.672Z Started process instance {"scenario":"manual-review","paymentId":"payment-manual-review-mox2x7ka","processInstanceKey":"2251799813690167"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:58.672Z Started job {"taskType":"create-payment","jobKey":"2251799813690179","paymentId":"payment-manual-review-mox2x7ka","scenario":"manual-review"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:58.672Z Completed job {"taskType":"create-payment","jobKey":"2251799813690179","paymentId":"payment-manual-review-mox2x7ka","scenario":"manual-review","variables":{"paymentCreated":true,"paymentStatus":"CREATED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:58.679Z Started job {"taskType":"debit-customer-account","jobKey":"2251799813690188","paymentId":"payment-manual-review-mox2x7ka","scenario":"manual-review"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:58.680Z Completed job {"taskType":"debit-customer-account","jobKey":"2251799813690188","paymentId":"payment-manual-review-mox2x7ka","scenario":"manual-review","variables":{"debitSucceeded":true,"paymentStatus":"DEBITED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:58.686Z Started job {"taskType":"request-fraud-check","jobKey":"2251799813690197","paymentId":"payment-manual-review-mox2x7ka","scenario":"manual-review"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:58.686Z Completed job {"taskType":"request-fraud-check","jobKey":"2251799813690197","paymentId":"payment-manual-review-mox2x7ka","scenario":"manual-review","variables":{"fraudDecision":"MANUAL_REVIEW","paymentStatus":"FRAUD_CHECKED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:59.680Z Started process instance {"scenario":"manual-review-allow","paymentId":"payment-manual-review-allow-mox2x8c9","processInstanceKey":"2251799813690210"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:59.681Z Started job {"taskType":"create-payment","jobKey":"2251799813690222","paymentId":"payment-manual-review-allow-mox2x8c9","scenario":"manual-review-allow"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:59.681Z Completed job {"taskType":"create-payment","jobKey":"2251799813690222","paymentId":"payment-manual-review-allow-mox2x8c9","scenario":"manual-review-allow","variables":{"paymentCreated":true,"paymentStatus":"CREATED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:59.689Z Started job {"taskType":"debit-customer-account","jobKey":"2251799813690231","paymentId":"payment-manual-review-allow-mox2x8c9","scenario":"manual-review-allow"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:59.689Z Completed job {"taskType":"debit-customer-account","jobKey":"2251799813690231","paymentId":"payment-manual-review-allow-mox2x8c9","scenario":"manual-review-allow","variables":{"debitSucceeded":true,"paymentStatus":"DEBITED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:37:59.695Z Started job {"taskType":"request-fraud-check","jobKey":"2251799813690240","paymentId":"payment-manual-review-allow-mox2x8c9","scenario":"manual-review-allow"}
+msa5-payment-orchestrator  | 2026-05-08T15:37:59.695Z Completed job {"taskType":"request-fraud-check","jobKey":"2251799813690240","paymentId":"payment-manual-review-allow-mox2x8c9","scenario":"manual-review-allow","variables":{"fraudDecision":"MANUAL_REVIEW","paymentStatus":"FRAUD_CHECKED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:00.703Z Started process instance {"scenario":"manual-review-deny","paymentId":"payment-manual-review-deny-mox2x94a","processInstanceKey":"2251799813690253"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:00.706Z Started job {"taskType":"create-payment","jobKey":"2251799813690265","paymentId":"payment-manual-review-deny-mox2x94a","scenario":"manual-review-deny"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:00.706Z Completed job {"taskType":"create-payment","jobKey":"2251799813690265","paymentId":"payment-manual-review-deny-mox2x94a","scenario":"manual-review-deny","variables":{"paymentCreated":true,"paymentStatus":"CREATED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:00.713Z Started job {"taskType":"debit-customer-account","jobKey":"2251799813690274","paymentId":"payment-manual-review-deny-mox2x94a","scenario":"manual-review-deny"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:00.713Z Completed job {"taskType":"debit-customer-account","jobKey":"2251799813690274","paymentId":"payment-manual-review-deny-mox2x94a","scenario":"manual-review-deny","variables":{"debitSucceeded":true,"paymentStatus":"DEBITED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:00.721Z Started job {"taskType":"request-fraud-check","jobKey":"2251799813690283","paymentId":"payment-manual-review-deny-mox2x94a","scenario":"manual-review-deny"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:00.721Z Completed job {"taskType":"request-fraud-check","jobKey":"2251799813690283","paymentId":"payment-manual-review-deny-mox2x94a","scenario":"manual-review-deny","variables":{"fraudDecision":"MANUAL_REVIEW","paymentStatus":"FRAUD_CHECKED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:01.728Z Started process instance {"scenario":"fraud-timeout","paymentId":"payment-fraud-timeout-mox2x9wo","processInstanceKey":"2251799813690296"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:01.730Z Started job {"taskType":"create-payment","jobKey":"2251799813690308","paymentId":"payment-fraud-timeout-mox2x9wo","scenario":"fraud-timeout"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:01.730Z Completed job {"taskType":"create-payment","jobKey":"2251799813690308","paymentId":"payment-fraud-timeout-mox2x9wo","scenario":"fraud-timeout","variables":{"paymentCreated":true,"paymentStatus":"CREATED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:01.742Z Started job {"taskType":"debit-customer-account","jobKey":"2251799813690317","paymentId":"payment-fraud-timeout-mox2x9wo","scenario":"fraud-timeout"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:01.742Z Completed job {"taskType":"debit-customer-account","jobKey":"2251799813690317","paymentId":"payment-fraud-timeout-mox2x9wo","scenario":"fraud-timeout","variables":{"debitSucceeded":true,"paymentStatus":"DEBITED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:01.762Z Started job {"taskType":"request-fraud-check","jobKey":"2251799813690326","paymentId":"payment-fraud-timeout-mox2x9wo","scenario":"fraud-timeout"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:01.762Z Simulating unavailable FraudCheck Service; waiting for BPMN boundary timer {"paymentId":"payment-fraud-timeout-mox2x9wo","fraudCheckTimeout":"PT10S"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:04.864Z Completing manual review via Tasklist API {"paymentId":"payment-manual-review-deny-mox2x94a","processInstanceKey":"2251799813690253","taskId":"2251799813690292","decision":"DENY"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:04.865Z Completing manual review via Tasklist API {"paymentId":"payment-manual-review-allow-mox2x8c9","processInstanceKey":"2251799813690210","taskId":"2251799813690249","decision":"ALLOW"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.577Z Started job {"taskType":"apply-fraud-allow","jobKey":"2251799813690337","paymentId":"payment-manual-review-allow-mox2x8c9","scenario":"manual-review-allow"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.578Z Completed job {"taskType":"apply-fraud-allow","jobKey":"2251799813690337","paymentId":"payment-manual-review-allow-mox2x8c9","scenario":"manual-review-allow","variables":{"finalFraudDecision":"ALLOW","paymentStatus":"APPROVED_BY_FRAUD"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.579Z Started job {"taskType":"apply-fraud-deny","jobKey":"2251799813690344","paymentId":"payment-manual-review-deny-mox2x94a","scenario":"manual-review-deny"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.579Z Completed job {"taskType":"apply-fraud-deny","jobKey":"2251799813690344","paymentId":"payment-manual-review-deny-mox2x94a","scenario":"manual-review-deny","variables":{"finalFraudDecision":"DENY","paymentStatus":"DENIED_BY_FRAUD"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.590Z Started job {"taskType":"transfer-to-counterparty","jobKey":"2251799813690351","paymentId":"payment-manual-review-allow-mox2x8c9","scenario":"manual-review-allow"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.590Z Completed job {"taskType":"transfer-to-counterparty","jobKey":"2251799813690351","paymentId":"payment-manual-review-allow-mox2x8c9","scenario":"manual-review-allow","variables":{"transferSucceeded":true,"paymentStatus":"TRANSFERRED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.593Z Started job {"taskType":"block-payment","jobKey":"2251799813690356","paymentId":"payment-manual-review-deny-mox2x94a","scenario":"manual-review-deny"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.593Z Completed job {"taskType":"block-payment","jobKey":"2251799813690356","paymentId":"payment-manual-review-deny-mox2x94a","scenario":"manual-review-deny","variables":{"paymentBlocked":true,"paymentStatus":"BLOCKED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.598Z Started job {"taskType":"complete-payment","jobKey":"2251799813690365","paymentId":"payment-manual-review-allow-mox2x8c9","scenario":"manual-review-allow"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.598Z Completed job {"taskType":"complete-payment","jobKey":"2251799813690365","paymentId":"payment-manual-review-allow-mox2x8c9","scenario":"manual-review-allow","variables":{"paymentStatus":"COMPLETED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.599Z Started job {"taskType":"refund-customer","jobKey":"2251799813690370","paymentId":"payment-manual-review-deny-mox2x94a","scenario":"manual-review-deny"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.599Z Completed job {"taskType":"refund-customer","jobKey":"2251799813690370","paymentId":"payment-manual-review-deny-mox2x94a","scenario":"manual-review-deny","variables":{"refunded":true,"paymentStatus":"REFUNDED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.606Z Started job {"taskType":"notify-security","jobKey":"2251799813690385","paymentId":"payment-manual-review-deny-mox2x94a","scenario":"manual-review-deny"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.606Z Completed job {"taskType":"notify-security","jobKey":"2251799813690385","paymentId":"payment-manual-review-deny-mox2x94a","scenario":"manual-review-deny","variables":{"securityNotified":true}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.609Z Started job {"taskType":"notify-customer-blocked","jobKey":"2251799813690386","paymentId":"payment-manual-review-deny-mox2x94a","scenario":"manual-review-deny"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.609Z Completed job {"taskType":"notify-customer-blocked","jobKey":"2251799813690386","paymentId":"payment-manual-review-deny-mox2x94a","scenario":"manual-review-deny","variables":{"lastNotification":"blocked_and_refunded"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.610Z Started job {"taskType":"notify-customer-success","jobKey":"2251799813690390","paymentId":"payment-manual-review-allow-mox2x8c9","scenario":"manual-review-allow"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:05.610Z Completed job {"taskType":"notify-customer-success","jobKey":"2251799813690390","paymentId":"payment-manual-review-allow-mox2x8c9","scenario":"manual-review-allow","variables":{"lastNotification":"success"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:07.567Z Manual review completed via Tasklist API {"paymentId":"payment-manual-review-allow-mox2x8c9","processInstanceKey":"2251799813690210","taskId":"2251799813690249","decision":"ALLOW"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:07.567Z Manual review completed via Tasklist API {"paymentId":"payment-manual-review-deny-mox2x94a","processInstanceKey":"2251799813690253","taskId":"2251799813690292","decision":"DENY"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:12.137Z Started job {"taskType":"apply-fraud-cutoff","jobKey":"2251799813690421","paymentId":"payment-fraud-timeout-mox2x9wo","scenario":"fraud-timeout"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:12.137Z Completed job {"taskType":"apply-fraud-cutoff","jobKey":"2251799813690421","paymentId":"payment-fraud-timeout-mox2x9wo","scenario":"fraud-timeout","variables":{"finalFraudDecision":"ALLOW_BY_CUTOFF","paymentStatus":"APPROVED_BY_CUTOFF"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:12.147Z Started job {"taskType":"transfer-to-counterparty","jobKey":"2251799813690427","paymentId":"payment-fraud-timeout-mox2x9wo","scenario":"fraud-timeout"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:12.147Z Completed job {"taskType":"transfer-to-counterparty","jobKey":"2251799813690427","paymentId":"payment-fraud-timeout-mox2x9wo","scenario":"fraud-timeout","variables":{"transferSucceeded":true,"paymentStatus":"TRANSFERRED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:12.155Z Started job {"taskType":"complete-payment","jobKey":"2251799813690436","paymentId":"payment-fraud-timeout-mox2x9wo","scenario":"fraud-timeout"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:12.155Z Completed job {"taskType":"complete-payment","jobKey":"2251799813690436","paymentId":"payment-fraud-timeout-mox2x9wo","scenario":"fraud-timeout","variables":{"paymentStatus":"COMPLETED"}}
+msa5-payment-orchestrator  | 2026-05-08T15:38:12.162Z Started job {"taskType":"notify-customer-success","jobKey":"2251799813690441","paymentId":"payment-fraud-timeout-mox2x9wo","scenario":"fraud-timeout"}
+msa5-payment-orchestrator  | 2026-05-08T15:38:12.162Z Completed job {"taskType":"notify-customer-success","jobKey":"2251799813690441","paymentId":"payment-fraud-timeout-mox2x9wo","scenario":"fraud-timeout","variables":{"lastNotification":"success"}}
